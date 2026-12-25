@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { access, rm, writeFile } from "node:fs/promises";
+import { realpathSync } from "node:fs";
 import { expect, onTestFinished } from "vitest";
 import { createFirmwareAnalysisProvider } from "../../../src/composition/firmware.js";
 import { FirmwareAnalysisService } from "../../../src/application/firmware/FirmwareAnalysisService.js";
@@ -29,10 +30,12 @@ export const firmwareFixture = async (mode = "normal", banner?: string) => {
     async (options) => {
       const start = options.arguments.indexOf("--") + 2;
       const args = options.arguments.slice(start);
+      // Match Node, not "/true": on Ubuntu 26.04 /usr/bin/true resolves to a
+      // shared multicall binary with a different name.
       const engine =
-        options.arguments[start - 1]?.endsWith("/true") === true
-          ? "binwalk"
-          : "unblob";
+        options.arguments[start - 1] === realpathSync(process.execPath)
+          ? "unblob"
+          : "binwalk";
       const spawned = await spawnOwnedProviderProcess({
         ...options,
         command: process.execPath,

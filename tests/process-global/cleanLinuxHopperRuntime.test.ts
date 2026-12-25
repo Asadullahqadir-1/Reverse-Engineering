@@ -35,7 +35,9 @@ it
     await mkdir(procRoot);
     const alternateMode = mode === "alternate launcher";
     if (alternateMode) {
-      await copyFile("/usr/bin/sleep", launcher);
+      // Not `sleep`: Ubuntu 26.04 ships it as a multicall binary, which exits
+      // at once when it is started under another name.
+      await copyFile("/usr/bin/perl", launcher);
       await chmod(launcher, 0o700);
       await symlink(launcher, alternate);
     }
@@ -49,7 +51,7 @@ it
       procRoot,
     );
     const command = alternateMode ? alternate : process.execPath;
-    const arguments_ = alternateMode ? ["30"] : ["-e", childCode];
+    const arguments_ = alternateMode ? ["-e", "sleep 30"] : ["-e", childCode];
     const parentCode = `
       const { spawn } = require('node:child_process');
       const child = spawn(${JSON.stringify(command)}, ${JSON.stringify(arguments_)}, {

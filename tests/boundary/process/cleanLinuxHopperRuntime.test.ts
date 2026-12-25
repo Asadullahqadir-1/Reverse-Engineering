@@ -281,7 +281,9 @@ it.runIf(process.platform === "linux").each([
     const alternateMode = mode === "alternate launcher";
     const pythonMode = pythonOptions !== null;
     if (alternateMode) {
-      await copyFile("/usr/bin/sleep", launcher);
+      // Not `sleep`: Ubuntu 26.04 ships it as a multicall binary, which exits
+      // at once when it is started under another name.
+      await copyFile("/usr/bin/perl", launcher);
       await chmod(launcher, 0o700);
       await symlink(launcher, alternate);
     }
@@ -304,7 +306,7 @@ it.runIf(process.platform === "linux").each([
         ? "/usr/bin/python3"
         : process.execPath;
     const arguments_ = alternateMode
-      ? ["30"]
+      ? ["-e", "sleep 30"]
       : pythonMode
         ? [...pythonOptions, helper]
         : ["-e", childCode];
