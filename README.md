@@ -1,4 +1,4 @@
-﻿> [!NOTE]
+> [!NOTE]
 > **Personal mirror / study copy** maintained at [Asadullahqadir-1/Reverse-Engineering](https://github.com/Asadullahqadir-1/Reverse-Engineering).
 > This repository is based on the upstream project **[morluto/rea](https://github.com/morluto/rea)** (REA: Reverse Engineer Anything), licensed under MIT.
 > For official installs, releases, and support, use [morluto/rea](https://github.com/morluto/rea), [rea.tools](https://rea.tools/), or the [rea-agents](https://www.npmjs.com/package/rea-agents) npm package.

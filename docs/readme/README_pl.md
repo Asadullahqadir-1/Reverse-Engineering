@@ -1,3 +1,8 @@
+> [!NOTE]
+> **Personal mirror / study copy** maintained at [Asadullahqadir-1/Reverse-Engineering](https://github.com/Asadullahqadir-1/Reverse-Engineering).
+> This repository is based on the upstream project **[morluto/rea](https://github.com/morluto/rea)** (REA: Reverse Engineer Anything), licensed under MIT.
+> For official installs, releases, and support, use [morluto/rea](https://github.com/morluto/rea), [rea.tools](https://rea.tools/), or the [rea-agents](https://www.npmjs.com/package/rea-agents) npm package.
+
 <div align="center">
 
 [English](../../README.md) · [简体中文](README_zh.md) · [繁體中文](README_zh-TW.md) · [日本語](README_ja.md) · [한국어](README_ko.md) · [Türkçe](README_tr.md) · [Русский](README_ru.md) · [Tiếng Việt](README_vi.md) · [ไทย](README_th.md) · [Deutsch](README_de.md) · [Español](README_es.md) · [Français](README_fr.md) · [Українська](README_uk.md) · **Polski** · [Português (Brasil)](README_pt-BR.md) · [العربية](README_ar.md) · [فارسی](README_fa.md) · [Bahasa Indonesia](README_id.md) · [Italiano](README_it.md)
