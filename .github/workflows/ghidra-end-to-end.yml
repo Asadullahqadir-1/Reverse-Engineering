@@ -99,7 +99,7 @@ jobs:
         if: ${{ !cancelled() }}
         shell: bash
         run: |
-          if [ "${RUNNER_OS}" = Windows ]; then program='C:\Windows\System32\where.exe'; else program=/usr/bin/id; fi
+          if [ "${RUNNER_OS}" = Windows ]; then program='C:\Windows\System32\where.exe'; else program=/usr/bin/whereis; fi
           node scripts/rea.mjs analyze "${program}" --provider ghidra --json > analysis.json || { cat analysis.json; exit 1; }
           head -c 3000 analysis.json
 
