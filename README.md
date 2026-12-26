@@ -2,6 +2,8 @@
 > **Personal mirror / study copy** maintained at [Asadullahqadir-1/Reverse-Engineering](https://github.com/Asadullahqadir-1/Reverse-Engineering).
 > This repository is based on the upstream project **[morluto/rea](https://github.com/morluto/rea)** (REA: Reverse Engineer Anything), licensed under MIT.
 > For official installs, releases, and support, use [morluto/rea](https://github.com/morluto/rea), [rea.tools](https://rea.tools/), or the [rea-agents](https://www.npmjs.com/package/rea-agents) npm package.
+>
+> **Analyse Windows programs from this copy:** run `powershell -ExecutionPolicy Bypass -File scripts\setup-ghidra-windows.ps1`, then `.\rea.cmd analyze C:\Windows\System32\where.exe`. Details are in `docs/windows-ghidra-p0.md`.
 
 <div align="center">
 

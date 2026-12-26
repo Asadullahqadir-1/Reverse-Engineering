@@ -45,7 +45,7 @@ console-specific cartridge loader, CPU variant, or bank-switching model is
 implied. Run `npm run verify:ghidra:6502` with caller-installed `ca65`/`ld65`
 to check the source-built fixture through real CLI and MCP workflows.
 
-REA does not install or upgrade Ghidra, Java, Python, npm, Node.js, Hopper, or a
+Apart from the optional setup script above, REA does not install or upgrade Ghidra, Java, Python, npm, Node.js, Hopper, or a
 compiler. The adapter uses the packaged Java `HeadlessScript`; Python and
 PyGhidra are not prerequisites. Users do not build the native addon.
 
@@ -59,6 +59,23 @@ into the analyst process or execute its entry routine. The source-owned DLL
 fixtures have no entry routine or imports and expose two exported functions.
 The same native snapshot, path-admission and cleanup requirements apply to EXEs
 and DLLs.
+
+## One-step setup from a clone
+
+On a PC with 64-bit Windows and Node.js, run this in the repository folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\setup-ghidra-windows.ps1
+.\rea.cmd analyze C:\Windows\System32\where.exe
+.\rea.cmd decompile C:\Windows\System32\where.exe entry
+```
+
+The script downloads Ghidra 12.1.4 and, when no suitable JDK is set in `JAVA_HOME`,
+a Java 21 JDK into `%LOCALAPPDATA%\rea-tools`. It checks both against their published
+SHA-256 checksums, takes the native Windows files from the `rea-agents` npm package of the
+same version, builds REA and writes `rea.cmd`. It needs no administrator rights and
+changes no system settings. To undo it, delete `rea-tools` and `rea.cmd`. The
+`Ghidra end to end` workflow runs these same steps on a clean Windows machine.
 
 ## Configuration
 
