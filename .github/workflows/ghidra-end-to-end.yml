@@ -74,8 +74,10 @@ jobs:
         run: |
           root="$(pwd)/.cache/ghidra"
           mkdir -p "${root}"
+          # Windows runners have no unzip, but the tar that comes with Windows reads zip files
+          unpack() { if [ "${RUNNER_OS}" = Windows ]; then /c/Windows/System32/tar.exe -xf "$1"; else unzip -q "$1"; fi; }
           curl -fsSL --retry 3 -o "${root}/ghidra.zip" "${GHIDRA_RELEASE_URL}"
-          (cd "${root}" && echo "${GHIDRA_RELEASE_SHA256}  ghidra.zip" | sha256sum -c - && unzip -q ghidra.zip && rm ghidra.zip)
+          (cd "${root}" && echo "${GHIDRA_RELEASE_SHA256}  ghidra.zip" | sha256sum -c - && unpack ghidra.zip && rm ghidra.zip)
           install="$(dirname "$(dirname "$(find "${root}" -path '*/Ghidra/application.properties' -print -quit)")")"
           java="${JAVA_HOME_21_X64}"
           if [ "${RUNNER_OS}" = Windows ]; then
@@ -100,3 +102,29 @@ jobs:
           if [ "${RUNNER_OS}" = Windows ]; then program='C:\Windows\System32\where.exe'; else program=/usr/bin/id; fi
           node scripts/rea.mjs analyze "${program}" --provider ghidra --json > analysis.json || { cat analysis.json; exit 1; }
           head -c 3000 analysis.json
+
+  windows-setup:
+    name: Set up like a new Windows user
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+      # Windows PowerShell 5.1 is the version that every Windows PC has.
+      - name: Run the setup script with no Java available
+        shell: cmd
+        run: |
+          set JAVA_HOME=
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts\setup-ghidra-windows.ps1
+      - name: Analyse a system program and decompile one of its functions
+        shell: powershell
+        run: |
+          $program = "C:\Windows\System32\where.exe"
+          .\rea.cmd analyze $program
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          .\rea.cmd search $program entry --kind procedures
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          .\rea.cmd decompile $program entry
+          if ($LASTEXITCODE -ne 0) { exit 1 }
