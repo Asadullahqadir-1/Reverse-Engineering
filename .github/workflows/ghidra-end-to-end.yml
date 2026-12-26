@@ -1,0 +1,102 @@
+name: Ghidra end to end
+
+# Installs the real Ghidra on GitHub-hosted runners and analyses real programs with it.
+# The self-hosted Windows lane in real-ghidra-windows.yml covers more operations, but
+# it needs a machine that only the upstream project has.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, ghidra-end-to-end]
+    paths:
+      - ".github/workflows/ghidra-end-to-end.yml"
+      - "bridge/ghidra/**"
+      - "src/ghidra/**"
+      - "native/windows/**"
+      - "scripts/setup-ghidra-windows.ps1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ghidra-end-to-end-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  HUSKY: "0"
+  GHIDRA_RELEASE_URL: https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_12.1.4_build/ghidra_12.1.4_PUBLIC_20260921.zip
+  GHIDRA_RELEASE_SHA256: ddac49f903da9d5bac833e5cc79395098b9c33cfd3279be5f31bd00387d2d4db
+
+jobs:
+  native-artifact:
+    name: Build the Windows native part
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+      - run: sudo apt-get update && sudo apt-get install --no-install-recommends -y g++-mingw-w64-x86-64
+      - run: npm run build:windows-native
+      - run: npm run verify:windows-native:artifact
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: windows-native
+          path: native/windows/build/
+          if-no-files-found: error
+          retention-days: 5
+
+  analyse:
+    name: Analyse real programs (${{ matrix.os }})
+    needs: native-artifact
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      REA_ANALYSIS_PROVIDER: ghidra
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        if: runner.os == 'Windows'
+        with:
+          name: windows-native
+          path: native/windows/build/
+      - run: npm run build
+      - name: Install Ghidra after checking its checksum
+        shell: bash
+        run: |
+          root="$(pwd)/.cache/ghidra"
+          mkdir -p "${root}"
+          curl -fsSL --retry 3 -o "${root}/ghidra.zip" "${GHIDRA_RELEASE_URL}"
+          (cd "${root}" && echo "${GHIDRA_RELEASE_SHA256}  ghidra.zip" | sha256sum -c - && unzip -q ghidra.zip && rm ghidra.zip)
+          install="$(dirname "$(dirname "$(find "${root}" -path '*/Ghidra/application.properties' -print -quit)")")"
+          java="${JAVA_HOME_21_X64}"
+          if [ "${RUNNER_OS}" = Windows ]; then
+            install="$(cygpath -w "${install}")"
+            java="$(cygpath -w "${java}")"
+          fi
+          echo "GHIDRA_INSTALL_DIR=${install}" >> "${GITHUB_ENV}"
+          echo "JAVA_HOME=${java}" >> "${GITHUB_ENV}"
+      - name: Show whether REA finds Ghidra
+        shell: bash
+        run: node scripts/rea.mjs doctor --json || true
+      - name: Verify every Linux Ghidra operation
+        if: runner.os == 'Linux'
+        run: npm run verify:ghidra
+      - name: Verify every Windows Ghidra operation
+        if: runner.os == 'Windows' && !cancelled()
+        run: npm run verify:ghidra:windows
+      - name: Analyse a system program from the command line
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          if [ "${RUNNER_OS}" = Windows ]; then program='C:\Windows\System32\where.exe'; else program=/usr/bin/id; fi
+          node scripts/rea.mjs analyze "${program}" --provider ghidra --json > analysis.json || { cat analysis.json; exit 1; }
+          head -c 3000 analysis.json
